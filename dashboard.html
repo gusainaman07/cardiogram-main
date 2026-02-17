@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECG Test - Cardiogram</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="css/common.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <link rel="stylesheet" href="css/report.css">
+    <!-- Add BEFORE your custom JS files -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Chatbot CSS -->
+    <link rel="stylesheet" href="css/chatbot.css">
+    <!-- Chatbot Widget -->
+</head>
+<body>
+    <body>
+    <!-- Auth check -->
+    <script type="module">
+        import './js/config.js';
+        import './js/supabase-client.js';
+        import authManager from './js/auth.js';
+        
+        // Protect this page
+        (async () => {
+            const isAuthenticated = await authManager.requireAuth();
+            if (!isAuthenticated) {
+                // Will redirect to login automatically
+            }
+        })();
+    </script>
+
+        
+    <!-- NAVBAR -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="logo">
+                <i class="fas fa-heartbeat"></i>
+                <span>Cardiogram</span>
+            </a>
+
+            <ul class="nav-links">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="#" class="active">ECG Test</a></li>
+                <li><a href="#">History</a></li>
+            </ul>
+
+            <div class="nav-right">
+                <div class="connection-status">
+                    <button class="status-btn" id="wifiBtn">
+                        <i class="fas fa-wifi"></i>
+                        <span class="status-dot"></span>
+                    </button>
+                    <button class="status-btn" id="bleBtn">
+                        <i class="fab fa-bluetooth-b"></i>
+                        <span class="status-dot"></span>
+                    </button>
+                </div>
+                <a href="index.html" class="btn-signin">
+                    <i class="fas fa-home"></i>
+                    Home
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN DASHBOARD CONTAINER -->
+    <div class="dashboard-container">
+        
+        <!-- STEP 1: USER DETAILS FORM -->
+        <section id="step-user-details" class="step-section active">
+            <div class="step-card">
+                <div class="step-header">
+                    <div class="step-number">Step 1</div>
+                    <h2>Patient Information</h2>
+                    <p>Please fill in your details before starting the ECG test</p>
+                </div>
+
+                <form id="userDetailsForm" class="user-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="patientName">
+                                <i class="fas fa-user"></i> Full Name *
+                            </label>
+                            <input type="text" id="patientName" required placeholder="Enter your name">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patientAge">
+                                <i class="fas fa-birthday-cake"></i> Age *
+                            </label>
+                            <input type="number" id="patientAge" required placeholder="Age" min="1" max="120">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="patientGender">
+                                <i class="fas fa-venus-mars"></i> Gender *
+                            </label>
+                            <select id="patientGender" required>
+                                <option value="">Select Gender</option>
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="patientPhone">
+                                <i class="fas fa-phone"></i> Phone Number
+                            </label>
+                            <input type="tel" id="patientPhone" placeholder="+91 XXXXX XXXXX">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="medicalHistory">
+                            <i class="fas fa-notes-medical"></i> Previous Medical Issues
+                        </label>
+                        <textarea id="medicalHistory" rows="4" placeholder="Any heart conditions, medications, or previous issues? (Optional)"></textarea>
+                    </div>
+
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="consentCheck" required>
+                            <span>I consent to ECG monitoring and data collection for medical purposes</span>
+                        </label>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary btn-large">
+                            <i class="fas fa-arrow-right"></i>
+                            Continue to Device Connection
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+<!-- STEP 2: DEVICE CONNECTION -->
+<section id="step-device-connect" class="step-section">
+    <div class="step-card">
+        <div class="step-header">
+            <div class="step-number">Step 2</div>
+            <h2>Connect ECG Device</h2>
+            <p>Choose your connection method</p>
+        </div>
+
+        <!-- Connection Options -->
+        <div class="connection-options">
+            <!-- Bluetooth Option -->
+            <div class="connection-card">
+                <div class="connection-icon">
+                    <i class="fab fa-bluetooth-b"></i>
+                </div>
+                <h3>Bluetooth (Recommended)</h3>
+                <p>Fast wireless connection</p>
+                <button class="btn-primary" onclick="quickConnectBLE()">
+                    <i class="fas fa-bluetooth-b"></i>
+                    Connect via Bluetooth
+                </button>
+            </div>
+
+            <!-- Demo Mode Option -->
+            <div class="connection-card">
+                <div class="connection-icon">
+                    <i class="fas fa-flask"></i>
+                </div>
+                <h3>Demo Mode</h3>
+                <p>Test with simulated data</p>
+                <button class="btn-secondary" onclick="useDemoMode()">
+                    <i class="fas fa-play"></i>
+                    Use Demo Mode
+                </button>
+            </div>
+        </div>
+
+        <!-- Connection Status -->
+        <div id="connectionStatus" class="connection-status-box" style="display: none;">
+            <div class="spinner"></div>
+            <p id="statusMessage">Connecting...</p>
+        </div>
+
+        <!-- Success Screen -->
+        <div id="deviceConnected" class="device-success" style="display: none;">
+            <div class="success-animation">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <h3>Connected Successfully!</h3>
+            <div class="device-details-box">
+                <div class="detail-item">
+                    <span class="detail-label">Device</span>
+                    <span class="detail-value" id="deviceName">ECG Monitor</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Signal</span>
+                    <span class="detail-value signal-strength">
+                        <i class="fas fa-signal"></i>
+                        <span id="signalStrength">Excellent</span>
+                    </span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Status</span>
+                    <span class="detail-value status-ready">
+                        <i class="fas fa-check"></i> Ready
+                    </span>
+                </div>
+            </div>
+            
+            <button class="btn-success btn-large" onclick="startECGTest()">
+                <i class="fas fa-heartbeat"></i>
+                Start 30-Second Test
+            </button>
+        </div>
+    </div>
+</section>
+        <!-- STEP 3: ECG TEST (30 SECONDS) -->
+        <section id="step-ecg-test" class="step-section">
+            <div class="step-card full-width">
+                <div class="step-header">
+                    <div class="step-number">Step 3</div>
+                    <h2>ECG Recording in Progress</h2>
+                    <p>Please stay still and relax. Do not talk during the test.</p>
+                </div>
+
+                <div class="ecg-test-container">
+                    <!-- Timer Display -->
+                    <div class="test-timer">
+                        <div class="timer-circle">
+                            <svg class="timer-svg" viewBox="0 0 100 100">
+                                <circle class="timer-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="timer-progress" id="timerProgress" cx="50" cy="50" r="45"></circle>
+                            </svg>
+                            <div class="timer-text">
+                                <span id="timeRemaining">30</span>
+                                <small>seconds</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live ECG Graph -->
+                    <div class="ecg-monitor">
+                        <div class="ecg-header-row">
+                            <div class="ecg-status">
+                                <span class="status-live">
+                                    <span class="live-dot"></span> RECORDING
+                                </span>
+                            </div>
+                            <div class="ecg-metrics">
+                                <div class="metric">
+                                    <span class="metric-label">Heart Rate</span>
+                                    <span class="metric-value" id="liveHeartRate">72</span>
+                                    <span class="metric-unit">BPM</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-label">Signal Quality</span>
+                                    <span class="metric-value" id="signalQuality">98</span>
+                                    <span class="metric-unit">%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <canvas id="liveEcgCanvas"></canvas>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="test-instructions">
+                        <div class="instruction-item">
+                            <i class="fas fa-hand-paper"></i>
+                            <span>Keep hands steady on electrodes</span>
+                        </div>
+                        <div class="instruction-item">
+                            <i class="fas fa-lungs"></i>
+                            <span>Breathe normally</span>
+                        </div>
+                        <div class="instruction-item">
+                            <i class="fas fa-volume-mute"></i>
+                            <span>Stay quiet</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STEP 4: RESULTS & REPORT -->
+        <section id="step-results" class="step-section">
+            <div class="step-card">
+                <div class="step-header">
+                    <div class="step-number">Step 4</div>
+                    <h2>ECG Test Completed</h2>
+                    <p>Your ECG report has been generated successfully</p>
+                </div>
+
+                <!-- Professional ECG Report -->
+                <div class="report-summary">
+                    <div class="report-header">
+                        <div class="hospital-info">
+                            <h2>ECG Report</h2>
+                            <p class="report-id">Report ID: <span id="reportId">-</span></p>
+                            <p class="test-datetime">Test Date & Time: <span id="testDateTime">-</span></p>
+                        </div>
+                        <div class="quality-indicator success">
+                            <i class="fas fa-check-circle"></i>
+                            <span id="qualityStatus">High Quality Recording</span>
+                        </div>
+                    </div>
+
+                    <!-- Key Measurements -->
+                    <div class="measurements-grid">
+                        <div class="measurement-section">
+                            <h3>Cardiac Rhythm</h3>
+                            <div class="measurement-row">
+                                <div class="measurement-item">
+                                    <span class="measure-label">Heart Rate</span>
+                                    <span class="measure-value" id="avgHeartRate">72</span>
+                                    <span class="measure-unit">BPM</span>
+                                    <span class="measure-status normal" id="hrStatus">Normal</span>
+                                </div>
+                                <div class="measurement-item">
+                                    <span class="measure-label">Rhythm</span>
+                                    <span class="measure-value" id="rhythmStatus">Sinus</span>
+                                    <span class="measure-status normal" id="rhythmStatusIndicator">Normal</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="measurement-section">
+                            <h3>Intervals</h3>
+                            <div class="measurement-row">
+                                <div class="measurement-item">
+                                    <span class="measure-label">PR Interval</span>
+                                    <span class="measure-value" id="prInterval">160</span>
+                                    <span class="measure-unit">ms</span>
+                                    <span class="measure-status normal" id="prStatus">Normal</span>
+                                </div>
+                                <div class="measurement-item">
+                                    <span class="measure-label">QRS Duration</span>
+                                    <span class="measure-value" id="qrsDuration">90</span>
+                                    <span class="measure-unit">ms</span>
+                                    <span class="measure-status normal" id="qrsStatus">Normal</span>
+                                </div>
+                                <div class="measurement-item">
+                                    <span class="measure-label">QT/QTc</span>
+                                    <span class="measure-value" id="qtInterval">380/410</span>
+                                    <span class="measure-unit">ms</span>
+                                    <span class="measure-status normal" id="qtStatus">Normal</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="measurement-section">
+                            <h3>Axes</h3>
+                            <div class="measurement-row">
+                                <div class="measurement-item">
+                                    <span class="measure-label">P Axis</span>
+                                    <span class="measure-value" id="pAxis">45</span>
+                                    <span class="measure-unit">°</span>
+                                </div>
+                                <div class="measurement-item">
+                                    <span class="measure-label">QRS Axis</span>
+                                    <span class="measure-value" id="qrsAxis">30</span>
+                                    <span class="measure-unit">°</span>
+                                </div>
+                                <div class="measurement-item">
+                                    <span class="measure-label">T Axis</span>
+                                    <span class="measure-value" id="tAxis">40</span>
+                                    <span class="measure-unit">°</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality Metrics -->
+                    <div class="quality-metrics">
+                        <div class="quality-item">
+                            <span class="quality-label">Signal Quality</span>
+                            <div class="quality-bar">
+                                <div class="quality-fill" id="signalQualityBar" style="width: 98%"></div>
+                            </div>
+                            <span class="quality-value" id="finalSignalQuality">98%</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Noise Level</span>
+                            <div class="quality-bar">
+                                <div class="quality-fill" id="noiseBar" style="width: 5%"></div>
+                            </div>
+                            <span class="quality-value" id="noiseLevel">5%</span>
+                        </div>
+                        <div class="quality-item">
+                            <span class="quality-label">Baseline Stability</span>
+                            <div class="quality-bar">
+                                <div class="quality-fill" id="baselineBar" style="width: 95%"></div>
+                            </div>
+                            <span class="quality-value" id="baselineStability">95%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ECG Preview -->
+                <div class="report-preview">
+                    <h3>ECG Waveform</h3>
+                    <div id="reportCanvasWrapper" style="overflow-x:auto; border:1px solid rgba(255,255,255,0.04);">
+                        <canvas id="reportEcgCanvas" style="display:block;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Patient Information -->
+                <div class="patient-summary">
+                    <h3>Patient Information</h3>
+                    <div class="info-grid">
+                        <div class="info-section">
+                            <h4>Demographics</h4>
+                            <div class="info-items">
+                                <div class="info-item">
+                                    <span class="info-label">Name:</span>
+                                    <span class="info-value" id="summaryName">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Age:</span>
+                                    <span class="info-value" id="summaryAge">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Gender:</span>
+                                    <span class="info-value" id="summaryGender">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Phone:</span>
+                                    <span class="info-value" id="summaryPhone">-</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="info-section">
+                            <h4>Medical History</h4>
+                            <div class="info-items">
+                                <div class="info-item full-width">
+                                    <span class="info-label">Previous Conditions:</span>
+                                    <span class="info-value" id="medicalHistorySummary">-</span>
+                                </div>
+                                <div class="info-item full-width">
+                                    <span class="info-label">Current Medications:</span>
+                                    <span class="info-value" id="medicationsSummary">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-section">
+                            <h4>Test Information</h4>
+                            <div class="info-items">
+                                <div class="info-item">
+                                    <span class="info-label">Test Date:</span>
+                                    <span class="info-value" id="testDate">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Device ID:</span>
+                                    <span class="info-value" id="deviceId">-</span>
+                                </div>
+                                <div class="info-item">
+                                    <span class="info-label">Test Duration:</span>
+                                    <span class="info-value">30 seconds</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                    </div>
+                </div>
+
+                <!-- Interpretation & Analysis -->
+                <div class="interpretation-section">
+                    <h3>ECG Interpretation</h3>
+                    
+                    <div class="interpretation-grid">
+                        <div class="interpretation-item">
+                            <h4>Primary Analysis</h4>
+                            <ul class="analysis-list" id="primaryAnalysis">
+                                <li class="normal">Normal sinus rhythm</li>
+                                <li class="normal">Normal PR interval</li>
+                                <li class="normal">Normal QRS duration</li>
+                                <li class="normal">Normal QT/QTc interval</li>
+                            </ul>
+                        </div>
+
+                        <div class="interpretation-item">
+                            <h4>Detailed Findings</h4>
+                            <ul class="findings-list" id="detailedFindings">
+                                <li>P waves: Normal morphology and axis</li>
+                                <li>QRS complex: Normal duration and axis</li>
+                                <li>ST segments: No significant elevation or depression</li>
+                                <li>T waves: Normal morphology and axis</li>
+                            </ul>
+                        </div>
+
+                        <div class="interpretation-item full-width">
+                            <h4>Clinical Impression</h4>
+                            <p id="clinicalImpression" class="impression-text">
+                                Normal ECG recording with no significant abnormalities. Regular sinus rhythm with normal conduction intervals and axis measurements. No evidence of ischemic changes or arrhythmia.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Reference Values -->
+                    <div class="reference-values">
+                        <h4>Reference Values</h4>
+                        <table class="ref-table">
+                            <tr>
+                                <th>Measurement</th>
+                                <th>Normal Range</th>
+                                <th>Current Value</th>
+                            </tr>
+                            <tr>
+                                <td>Heart Rate</td>
+                                <td>60-100 BPM</td>
+                                <td id="refHeartRate">72 BPM</td>
+                            </tr>
+                            <tr>
+                                <td>PR Interval</td>
+                                <td>120-200 ms</td>
+                                <td id="refPR">160 ms</td>
+                            </tr>
+                            <tr>
+                                <td>QRS Duration</td>
+                                <td>80-120 ms</td>
+                                <td id="refQRS">90 ms</td>
+                            </tr>
+                            <tr>
+                                <td>QT/QTc</td>
+                                <td>≤ 440 ms</td>
+                                <td id="refQT">380/410 ms</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Doctor's Comments -->
+                <div class="doctor-comments">
+                    <h3>Doctor's Comments</h3>
+                    <div class="comments-box" id="doctorComments" contenteditable="true" data-placeholder="Add your professional interpretation and recommendations here..."></div>
+                    <div class="signature-section">
+                        <div class="doctor-info">
+                            <span class="info-label">Reviewed By:</span>
+                            <span class="info-value" id="doctorName">-</span>
+                        </div>
+                        <div class="doctor-info">
+                            <span class="info-label">Date:</span>
+                            <span class="info-value" id="reviewDate">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="report-actions">
+                    <button class="btn-primary" onclick="printReport()">
+                        <i class="fas fa-print"></i>
+                        Print Report
+                    </button>
+                    <button class="btn-primary" onclick="downloadReport()">
+                        <i class="fas fa-download"></i>
+                        Download PDF
+                    </button>
+                    <button class="btn-success" onclick="sendToDoctor()">
+                        <i class="fas fa-paper-plane"></i>
+                        Send to Doctor
+                    </button>
+                    <button class="btn-secondary" onclick="startNewTest()">
+                        <i class="fas fa-redo"></i>
+                        New Test
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEND TO DOCTOR MODAL -->
+        <div id="doctorModal" class="modal">
+            <div class="modal-content">
+                <span class="modal-close" onclick="closeDoctorModal()">&times;</span>
+                <h2>Send Report to Doctor</h2>
+                <form id="doctorForm">
+                    <div class="form-group">
+                        <label for="doctorEmail">
+                            <i class="fas fa-envelope"></i> Doctor's Email
+                        </label>
+                        <input type="email" id="doctorEmail" required placeholder="doctor@example.com">
+                    </div>
+                    <div class="form-group">
+                        <label for="doctorMessage">
+                            <i class="fas fa-comment"></i> Additional Message (Optional)
+                        </label>
+                        <textarea id="doctorMessage" rows="3" placeholder="Any specific concerns or symptoms..."></textarea>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="submit" class="btn-success">
+                            <i class="fas fa-paper-plane"></i>
+                            Send Report
+                        </button>
+                        <button type="button" class="btn-secondary" onclick="closeDoctorModal()">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JavaScript Files -->
+    <script src="js/main.js"></script>
+    <script src="js/dashboard.js"></script>
+    <script src="js/bluetooth.js"></script>
+    <script src="js/ecg.js"></script>
+    
+</body>
+</html>
